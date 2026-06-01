@@ -1,140 +1,305 @@
-# Fluminense Sports Store - Dashboard Executivo (Power BI)
+# Fluminense Sports Store - Dashboard Comercial Power BI
 
-> Projeto baseado em um pedido real de análise. Para preservar a confidencialidade da empresa, todos os dados foram substituídos por dados fictícios de uma loja esportiva fictícia do Fluminense FC.
-
----
-
-## Contexto
-
-Uma empresa de varejo esportivo investia fortemente em promoções, mas não tinha clareza sobre:
-
-- Quais promoções realmente funcionavam
-- Quais produtos traziam mais resultado
-- Se os descontos estavam impactando positivamente a receita
-
-O objetivo foi estruturar um dashboard executivo completo para responder essas perguntas com dados.
+Projeto de Business Intelligence desenvolvido em Power BI para análise de desempenho comercial de uma loja fictícia do Fluminense FC, cobrindo vendas, promoções, clientes e vendedores com modelagem dimensional, DAX avançado e Row Level Security.
 
 ---
 
-## Estrutura do Dashboard
+## Índice
 
-O relatório é composto por 4 páginas temáticas + páginas de drill-through e tooltips customizados:
+- [Sobre o Projeto](#sobre-o-projeto)
+- [Arquitetura do Modelo de Dados](#arquitetura-do-modelo-de-dados)
+- [Tecnologias Utilizadas](#tecnologias-utilizadas)
+- [Páginas do Dashboard](#páginas-do-dashboard)
+- [Medidas DAX](#medidas-dax)
+- [Row Level Security (RLS)](#row-level-security-rls)
+- [Estrutura do Projeto](#estrutura-do-projeto)
+- [Como Usar](#como-usar)
+- [Autor](#autor)
 
-| Página | Conteúdo |
+---
+
+## Sobre o Projeto
+
+Este projeto implementa um dashboard comercial completo para uma loja esportiva fictícia do Fluminense FC, simulando um ambiente real de varejo com dados de vendas, metas, promoções e segmentação de clientes.
+
+O objetivo é demonstrar boas práticas em engenharia analítica com Power BI, incluindo:
+
+- Modelagem dimensional em **esquema estrela (Star Schema)**
+- Medidas DAX com inteligência de tempo, ranking e segmentação RFM
+- Controle de acesso a dados por perfil via **Row Level Security**
+- Visualizações interativas com **tooltips customizados**
+- Análise de promoções com impacto real na margem
+
+---
+
+## Arquitetura do Modelo de Dados
+
+```
+                             ┌─────────────┐
+                             │   Vendas    │  ← Tabela Fato principal
+                             └──────┬──────┘
+                                    │
+       ┌──────────┬─────────────────┼──────────────────┬──────────┐
+       │          │                 │                  │          │
+       ▼          ▼                 ▼                  ▼          ▼
+┌──────────┐ ┌─────────┐   ┌──────────────┐   ┌──────────┐ ┌──────────┐
+│ Produtos │ │Clientes │   │  dVendedores │   │Calendario│ │ dEstados │
+└──────────┘ └─────────┘   └──────┬───────┘   └──────────┘ └──────────┘
+                                  │
+                          ┌───────┴────────┐
+                          │                │
+                          ▼                ▼
+                    ┌──────────┐    ┌────────────┐
+                    │  Metas   │    │ MetaMensal │
+                    └──────────┘    └────────────┘
+
+┌────────────┐   ┌─────────┐
+│  dUsuarios │   │ Medidas │  ← Tabelas auxiliares (sem relação direta)
+│  (RLS) ←   │   │         │
+└────────────┘   └─────────┘
+```
+
+**Tabelas do modelo:**
+
+| Tabela | Tipo | Descrição |
+|---|---|---|
+| `Vendas` | Fato | 10.905 transações com produto, vendedor, cliente, data e desconto |
+| `Produtos` | Dimensão | 15 produtos com categoria, preço, custo, margem e estoque |
+| `Clientes` | Dimensão | 20 clientes com dados cadastrais e métricas RFM |
+| `dVendedores` | Dimensão | 5 vendedores com meta anual, nível e time de atuação |
+| `Calendario` | Dimensão | Tabela de datas gerada via `CALENDARAUTO()` |
+| `dEstados` | Dimensão | 10 estados com nome e região (criada via `DATATABLE`) |
+| `Metas` | Dimensão | Acompanhamento mensal de meta por vendedor (realizado, status, ranking) |
+| `MetaMensal` | Dimensão | Meta mensal, realizado, faltou e número do mês por vendedor |
+| `dUsuarios` | Segurança | 5 gerentes regionais por estado para controle de acesso via RLS |
+| `Medidas` | Auxiliar | Tabela centralizada com todas as medidas DAX do projeto |
+| `Dashboard` | Auxiliar | Resumo estático importado do Excel (sem relacionamento no modelo) |
+
+---
+
+## Tecnologias Utilizadas
+
+- **Power BI Desktop** - Modelagem, DAX e publicação
+- **DAX** - Medidas de negócio, KPIs e segmentação
+- **Power Query (M)** - Transformação e limpeza dos dados
+- **Excel (.xlsx)** - Fonte de dados fictícia estruturada
+- **Row Level Security** - Controle de acesso por perfil de usuário
+
+---
+
+## Páginas do Dashboard
+
+### 1. Relatório de Vendas
+Visão geral do desempenho comercial da loja.
+
+**KPIs exibidos:**
+- Vendas Totais | Qtde de Pedidos | Ticket Médio | Itens Vendidos | Vendas Entregues
+
+**Visuais:**
+- Gráfico de linha: Venda por mês
+- Gráfico de pizza: Vendas por categoria (Vestuário · Equipamentos · Acessórios)
+- Tabela: Top 5 vendedores por receita
+- Tabela: Produtos mais vendidos com quantidade de pedidos
+
+---
+
+### 2. Relatório de Promoções
+Análise do impacto das faixas de desconto na margem bruta.
+
+**KPIs exibidos:**
+- Margem Geral | Valor Total de Desconto | Desconto % sobre Vendas Brutas
+
+**Visuais:**
+- Gráfico de barras: Margem % por faixa de desconto (Sem desconto / Baixo / Alto)
+- Gráfico de barras: Quantidade vendida por faixa de desconto
+- Gráfico de barras: Vendas líquidas por faixa de desconto
+- Tabela detalhada: Vendas Brutas · Desconto · Margem R$ · Margem %
+
+---
+
+### 3. Relatório de Clientes
+Segmentação RFM da base de clientes.
+
+**Segmentos RFM:**
+
+| Segmento | Critério |
 |---|---|
-| **Relatório de Vendas** | Evolução mensal, KPIs gerais, top produtos e ranking de vendedores |
-| **Relatório de Promoções** | Margem por faixa de desconto, impacto na receita e volume vendido |
-| **Relatório de Clientes** | Segmentação RFM com receita por segmento |
-| **Relatório de Vendedores** | Meta, % atingimento, ticket médio e margem por nível |
+| 🏆 Champion | Alta recência, frequência e monetário |
+| ⭐ Leal | Frequência e monetário elevados |
+| 🔄 Regular | Comportamento mediano |
+| 💤 Hibernando | Sem compra recente |
+| ⚠️ Em Risco | Queda acentuada no engajamento |
+
+**Visuais:**
+- Cards de contagem por segmento
+- Tabela: Nome · Status · Recência · Frequência · Monetário
+- Gráfico de barras horizontal: Receita por segmento de cliente
 
 ---
 
-## Modelagem de Dados
+### 4. Relatório de Vendedores
+Acompanhamento individual de performance vs. meta.
 
-Esquema estrela com separação clara entre tabelas fato e dimensões:
+**KPIs exibidos:**
+- Total Vendas | Meta Mensal | % Atingimento | Falta pra Meta | Ticket Médio
 
-```
-fVendas (fato)
-├── dProdutos
-├── dClientes
-├── dVendedores
-├── dEstados
-├── dUsuarios
-├── Calendario
-├── Metas
-└── MetaMensal
-```
+**Visuais:**
+- Slicer de mês (lateral)
+- Slicer de vendedor (com destaque por cor: atingiu / não atingiu a meta)
+- Tabela: Meta Anual · Total Vendas · Nível · Margem Bruta % · Faixa Desconto
+- **Tooltip interativo:** ao passar o mouse sobre um vendedor, exibe Ranking, Vendas Entregues, Status Meta e breakdown de Vendas por Categoria
+
+---
+
+### 5. Detalhe de Clientes *(página auxiliar com RLS)*
+Página com visão detalhada por cliente, acessível apenas ao perfil autorizado via Row Level Security.
 
 ---
 
 ## Medidas DAX
 
-### Métricas principais
+### KPIs Principais
+
 ```dax
-Vendas Brutas = SUMX(fVendas, fVendas[Qtd] * fVendas[Preco Unitario])
+Vendas Brutas = SUMX(Vendas, Vendas[Qtd] * Vendas[Preço Unit (R$)])
 
-Custo Total = SUMX(fVendas, fVendas[Qtd] * fVendas[Custo Unitario])
+Vendas Líquidas = SUMX(Vendas, Vendas[Qtd] * Vendas[Preço Unit (R$)] * (1 - Vendas[Desconto (%)]/100))
 
-Vendas Líquidas = [Vendas Brutas] - [Valor Total Desconto]
-
-Quantidade Vendida = SUM(fVendas[Qtd])
+Quantidade Vendida = SUM(Vendas[Qtd])
 ```
 
-### Descontos
+### Custo e Margem
+
 ```dax
-Valor Total Desconto = SUMX(fVendas, fVendas[Qtd] * fVendas[Desconto Unitario])
+Custo Total = SUMX(Vendas, Vendas[Qtd] * RELATED(Produtos[Custo (R$)]))
 
-% Desconto sobre Vendas Brutas = DIVIDE([Valor Total Desconto], [Vendas Brutas])
-```
-
-### Análise temporal
-```dax
-Vendas Brutas LY = CALCULATE([Vendas Brutas], SAMEPERIODLASTYEAR(Calendario[Data]))
-
-% Crescimento vs LY = DIVIDE([Vendas Brutas] - [Vendas Brutas LY], [Vendas Brutas LY])
-```
-
-### Margem
-```dax
 Margem = [Vendas Líquidas] - [Custo Total]
 
 % Margem = DIVIDE([Margem], [Vendas Líquidas])
 ```
 
-### Participação
-```dax
-% Participação por Categoria = DIVIDE([Vendas Brutas], CALCULATE([Vendas Brutas], ALLSELECTED(dProdutos[Categoria])))
+### Descontos
 
-% Participação Total = DIVIDE([Vendas Brutas], CALCULATE([Vendas Brutas], ALL(fVendas)))
+```dax
+Valor Total Desconto = [Vendas Brutas] - [Vendas Líquidas]
+
+% Desconto sobre Vendas Brutas = DIVIDE([Valor Total Desconto], [Vendas Brutas])
+```
+
+### Metas e Atingimento
+
+```dax
+Meta Vendedor = 
+DIVIDE(SUM(dVendedores[MetaAnual]), 12) * 
+DISTINCTCOUNT(Vendas[Nome do Mês])
+
+Atingimento da Meta % = DIVIDE([Vendas Brutas], [Meta Vendedor])
+
+Falta para Meta = [Meta Vendedor] - [Vendas Brutas]
+```
+
+### Inteligência de Tempo
+
+```dax
+Vendas Mês Anterior = CALCULATE([Vendas Brutas], PREVIOUSMONTH(Calendario[Date]))
+
+% Crescimento vs Mês Anterior = DIVIDE([Vendas Brutas] - [Vendas Mês Anterior], [Vendas Mês Anterior])
+
+```
+
+### Participação
+
+```dax
+% Participação por Categoria = 
+DIVIDE([Vendas Brutas], CALCULATE([Vendas Brutas], ALLEXCEPT(Vendas, Vendas[Categoria])))
+
+% Participação Total = DIVIDE([Vendas Brutas], CALCULATE([Vendas Brutas], ALL(Vendas)))
 ```
 
 ---
 
-## Segurança (RLS)
+## Row Level Security (RLS)
 
-RLS dinâmico implementado via tabela `dUsuarios`:
+O acesso aos dados é controlado por perfil via a tabela `dUsuarios`, sem necessidade de filtros manuais.
+
+**Papel configurado:** `Gerente Regional`
+
+**Regra DAX aplicada na tabela `dUsuarios`:**
 
 ```dax
 [Email] = USERPRINCIPALNAME()
 ```
 
-Cada gerente regional acessa apenas os dados da sua região, sem necessidade de relatórios separados.
+**Como funciona:**
+1. Cada usuário é cadastrado na tabela `dUsuarios` com seu e-mail corporativo
+2. Ao acessar o relatório, o Power BI filtra automaticamente os dados pelo e-mail do usuário logado
+3. Cada gerente regional vê apenas os dados da sua região - sem acesso cruzado
+
+**Como o filtro propaga:**
+
+A `dUsuarios` contém o e-mail e o estado de cada gerente regional. O campo `Estado` cria a relação com as demais tabelas, restringindo os dados de `Vendas` ao estado do usuário logado.
 
 ---
 
-## Segmentação RFM
+## Estrutura do Projeto
 
-Clientes classificados em 5 perfis com base em Recência, Frequência e Valor Monetário:
-
-| Segmento | Descrição |
-|---|---|
-| 🏆 Champion | Alta recência, frequência e valor |
-| ⭐ Leal | Compra com frequência, bom valor |
-| 🔵 Regular | Comportamento médio |
-| 🟠 Hibernando | Sem compras recentes |
-| ⚠️ Em Risco | Risco de churn |
-
----
-
-## Insights
-
-- Produtos com desconto alto têm margem ~10pp menor que os sem desconto e com volume de vendas 3x menor. As promoções de alto desconto não estavam funcionando.
-- Clientes do segmento Regular respondem por quase 30% da receita total.
-- A vendedora líder atingiu R$1,4Mi em vendas anuais.
+```
+Fluminense_SportsStore/
+│
+├── Dashboard.pbix                        # Arquivo principal do Power BI
+├── Fluminense_SportsStore_dados.xlsx     # Base de dados fictícia
+├── tema_fluzao.json                      # Tema customizado do dashboard
+└── README.md                             # Documentação do projeto
+```
 
 ---
 
-## Stack
+## Como Usar
 
-- Microsoft Excel (fonte de dados)
-- Power BI Desktop
-- DAX
-- Modelagem dimensional (esquema estrela)
-- Row-Level Security (RLS)
+### Pré-requisitos
+
+- [Power BI Desktop](https://powerbi.microsoft.com/pt-br/desktop/) instalado
+- Microsoft Excel (para visualizar/editar os dados fonte)
+
+### Passo 1: Clone o repositório
+
+```bash
+git clone https://github.com/MayaraCAlmeida/dashboard-fluminense-sports-store.git
+cd dashboard-fluminense-sports-store
+```
+
+### Passo 2: Abra o arquivo no Power BI Desktop
+
+```
+Abrir → Dashboard.pbix
+```
+
+### Passo 3: Atualize a fonte de dados (se necessário)
+
+> Página Inicial → Transformar dados → Configurações da fonte de dados
+
+Aponte o caminho para `Fluminense_SportsStore_dados.xlsx` na sua máquina local.
+
+### Passo 4: Atualize os dados
+
+```
+Página Inicial → Atualizar
+```
+
+### Testar o RLS localmente
+
+> Modelagem → Exibir como → Selecione o papel `Gerente Regional`
+
+Insira um e-mail cadastrado em `dUsuarios` para simular a visão filtrada.
 
 ---
 
-## Autora
+## Autor
 
-**Mayara Almeida**  
-[LinkedIn](https://www.linkedin.com/in/mayara-almeida)
+Mayara C. Almeida
+
+- GitHub: [@MayaraCAlmeida](https://github.com/MayaraCAlmeida)
+- Projeto de Business Intelligence com foco em Power BI
+
+---
+
