@@ -10,6 +10,7 @@ Projeto de Business Intelligence desenvolvido em Power BI para análise de desem
 - [Arquitetura do Modelo de Dados](#arquitetura-do-modelo-de-dados)
 - [Tecnologias Utilizadas](#tecnologias-utilizadas)
 - [Páginas do Dashboard](#páginas-do-dashboard)
+- [Insights](#insights)
 - [Medidas DAX](#medidas-dax)
 - [Row Level Security (RLS)](#row-level-security-rls)
 - [Estrutura do Projeto](#estrutura-do-projeto)
@@ -154,6 +155,24 @@ Acompanhamento individual de performance vs. meta.
 ### 5. Detalhe de Clientes *(página auxiliar com RLS)*
 Página com visão detalhada por cliente, acessível apenas ao perfil autorizado via Row Level Security.
 
+--- 
+## Insights
+
+O faturamento de R$ 6,31 Mi, 11 mil pedidos e ticket médio de R$ 578 parece positivo à primeira vista mas quando olhamos para a meta, o atingimento está em 77,93%, com um gap de R$ 83 mil que o faturamento bruto esconde.
+
+A performance dos vendedores não está distribuída de forma uniforme. Tem vendedor batendo meta com folga e tem vendedor bem abaixo. Isso não é só questão de talento individual, é sinal.
+
+A base de clientes "Regular" sustenta a receita, mas o volume significativo de clientes "Hibernando" e "Em Risco" acende um alerta: o custo de aquisição vai subir. Pode não ser agora, mas uma hora vai.
+
+O insight de promoções foi o mais interessante. Campanhas com pouco ou nenhum desconto mantêm margem perto de 45%. Quando o desconto aumenta, as vendas crescem mas a margem cai para 35%. Existe um limite em que o desconto ajuda a vender sem prejudicar o lucro.
+
+**Três pontos merecem atenção:**
+- Identificar a estratégia dos vendedores de alta performance e replicar para o time
+- Trabalhar a reativação dos clientes antes que eles parem de comprar
+- Rever a política de descontos, buscando manter volume de vendas sem comprometer a margem
+
+O papel do BI é entender o que os dados estão mostrando e transformá-los em decisão.
+
 ---
 
 ## Medidas DAX
@@ -185,7 +204,6 @@ Valor Total Desconto = [Vendas Brutas] - [Vendas Líquidas]
 
 % Desconto sobre Vendas Brutas = DIVIDE([Valor Total Desconto], [Vendas Brutas])
 ```
-
 ### Metas e Atingimento
 
 ```dax
@@ -238,6 +256,7 @@ O acesso aos dados é controlado por perfil via a tabela `dUsuarios`, sem necess
 **Como o filtro propaga:**
 
 A `dUsuarios` contém o e-mail e o estado de cada gerente regional. O campo `Estado` cria a relação com as demais tabelas, restringindo os dados de `Vendas` ao estado do usuário logado.
+
 
 ---
 
